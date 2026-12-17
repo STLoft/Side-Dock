@@ -9,6 +9,7 @@
     --sd-soft: color-mix(in srgb, var(--sd-fg) 12%, var(--sd-bg));
     --sd-track: color-mix(in srgb, var(--sd-fg) 22%, var(--sd-bg));
     --sd-ok: color-mix(in srgb, var(--sd-fg) 65%, var(--sd-bg));
+    --sd-go: #22c55e; /* 신호등 초록: Codex Usage·AGY Usage와 같은 값 */
     --sd-mid: #cf6a1c;
     --sd-low: #d94a4a;
     --sd-width: min(320px, calc(100vw - 72px));
@@ -118,6 +119,7 @@ body.tbp-on.tbp-hidden #side-dock .side-dock-panel { top: env(safe-area-inset-to
 #side-dock .side-dock-handle:focus-visible .side-dock-tab { opacity: 1; outline: 2px solid var(--sd-accent); }
 
 #side-dock .side-dock-dot { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--sd-ok); }
+#side-dock .side-dock-dot[data-level="ok"] { background: var(--sd-go); }
 #side-dock .side-dock-dot[data-level="none"] { background: none; border: 1.5px solid var(--sd-ok); }
 #side-dock [data-level="mid"]:is(.side-dock-dot, .side-dock-fill) { background: var(--sd-mid); }
 #side-dock [data-level="low"]:is(.side-dock-dot, .side-dock-fill) { background: var(--sd-low); }
