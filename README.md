@@ -70,31 +70,59 @@ https://github.com/STLoft/Side-Dock
 
 ---
 
-## 확장 만드는 분께: 카드 넣기
+## 독에 다른 확장 추가하기
 
-자기 확장에 아래 코드를 넣으면 Side Dock을 쓰는 사람의 독에 카드가 생깁니다. Side Dock이 없으면 아무 일도 하지 않습니다.
+독에 카드로 넣고 싶은 확장이 있으면, 그 확장의 코드에 Side Dock용 코드를 조금 넣으면 됩니다. 넣은 확장은 Side Dock이 없는 사람에게도 그대로 동작합니다.
+
+> 남이 만든 확장에 직접 넣으면 그 확장을 업데이트할 때 사라집니다. 오래 쓰려면 그 확장을 만든 사람에게 넣어 달라고 부탁하는 편이 좋습니다.
+
+### 1. 카드 등록하기
+
+확장의 값(사용량 등)을 다룰 수 있는 곳, 보통 `index.js`의 끝에 아래 코드를 넣습니다. `get`은 독이 카드를 그릴 때마다 불러서 지금 값을 받아 가는 함수입니다.
 
 ```js
 const card = {
-    id: 'my-extension',
-    title: 'My Extension',
+    id: 'my-extension',             // 다른 카드와 겹치지 않는 이름
+    title: 'My Extension',          // 카드 제목
     get: () => ({
-        state: 'ok', // ok | stale | off
+        state: 'ok',                // ok(정상) | stale(마지막 값) | off(꺼짐·연결 안 됨)
         bars: [{ label: '5h', left: 62, reset: Date.now() + 3600000 }],
         rows: [['이름', '값']],
         note: '',
-        checkedAt: Date.now(),      // 선택: 값을 받은 시각. 카드에 'N분 전 확인'으로 나온다
+        checkedAt: Date.now(),
     }),
-    refresh: force => {},           // 선택: 새로고침할 때
-    open: () => {},                 // 선택: 자세히 보기 버튼
-    floating: '#my-floating',       // 선택: 독에 카드가 켜져 있을 때 숨길 작은 창
-    handle: true,                   // 선택: false면 손잡이의 '가장 적게 남은 값'에서 뺀다
 };
 if (globalThis.SideDock) SideDock.register(card);
 else document.addEventListener('side-dock-ready', () => SideDock.register(card), { once: true });
+```
 
-// 값이 바뀌었을 때
+### 2. 값이 바뀔 때 알려 주기
+
+확장이 새 값을 받을 때마다 아래 한 줄을 부르면 독이 카드를 다시 그립니다.
+
+```js
 globalThis.SideDock?.update();
 ```
 
-`SideDock.open()`, `SideDock.close()`, `SideDock.toggle()`로 독을 열고 닫을 수 있습니다.
+### 카드에 넣을 수 있는 값
+
+`get`이 돌려주는 값:
+
+| 이름 | 뜻 |
+|---|---|
+| `state` | `ok`, `stale`, `off` 중 하나. 카드 앞 점의 색이 바뀝니다. |
+| `bars` | 막대 목록. `label`(이름), `left`(남은 %, 0~100), `reset`(초기화 시각, 선택) |
+| `rows` | `[이름, 값]` 줄 목록 |
+| `note` | 카드 아래 짧은 안내 |
+| `checkedAt` | 값을 받은 시각. 카드에 "N분 전 확인"으로 나옵니다. |
+
+카드에 더 넣을 수 있는 것(모두 선택):
+
+| 이름 | 뜻 |
+|---|---|
+| `refresh(force)` | 독의 새로고침 버튼을 누를 때 부릅니다. |
+| `open()` | 카드의 자세히 보기 버튼을 누를 때 부릅니다. 확장의 창을 여는 데 씁니다. |
+| `floating` | 확장의 플로팅 창 선택자(예: `'#my-floating'`). 독에 카드가 켜져 있으면 숨깁니다. |
+| `handle` | `false`면 손잡이에 보이는 "가장 적게 남은 값"을 고를 때 이 카드를 뺍니다. |
+
+`SideDock.open()`, `SideDock.close()`, `SideDock.toggle()`로 독을 열고 닫을 수도 있습니다. 실제 예는 [Codex Usage](https://github.com/STLoft/Codex-Usage)의 `panel.mjs`에 있습니다.
