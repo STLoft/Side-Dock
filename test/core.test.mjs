@@ -93,3 +93,19 @@ test('바 손잡이는 가는 막대 범위를 쓴다', async () => {
     assert.deepEqual(widthRange('value'), [22, 44]);
     assert.ok(PLAIN_MODES.includes('bar'));
 });
+
+test('옛 버전 확장의 화면 값 읽기', async () => {
+    const { readMenuValue, readVertexLabel } = await import('../core.mjs');
+    assert.deepEqual(readMenuValue('5h 62% · 7d —').bars, [{ label: '5h', left: 62 }, { label: '7d', left: null }]);
+    assert.equal(readMenuValue('조회 불가').state, 'stale');
+    assert.equal(readMenuValue('미연결').state, 'off');
+    assert.equal(readMenuValue('').state, 'off');
+    const credit = readVertexLabel('Vertex 잔량 62.5% · US$ 187.50 / US$ 300.00 · 54일 남음 · 수집된 사용량 기준 추정. 드래그로 이동, 누르면 상세 보기');
+    assert.equal(credit.bars[0].left, 62.5);
+    assert.deepEqual(credit.rows, [['잔액', 'US$ 187.50'], ['기간', '54일 남음']]);
+    assert.equal(credit.note, '수집된 사용량 기준 추정');
+    assert.equal(readVertexLabel('Vertex 사용량 ≈30% · US$ 90.00–US$ 95.00 / US$ 300.00 · 크레딧 기간 만료 · 설정한 크레딧 기간 만료').bars[0].left, 70);
+    assert.equal(readVertexLabel('Vertex 잔량 — · 54일 남음 · 현재 Google 잔액 입력 필요').bars[0].left, null);
+    assert.equal(readVertexLabel('Vertex 잔량 100% · US$ 1.00 / US$ 300.00 · 54일 남음 · Google 조회 기록 부족 · 일부 사용분 미반영. 드래그로 이동').note, 'Google 조회 기록 부족 · 일부 사용분 미반영');
+    assert.equal(readVertexLabel('', false).state, 'off');
+});

@@ -163,3 +163,37 @@ export function readTracker({ title = '', total = '', budget = '', remaining = '
         note: status || (!used && !rows.length ? '아직 집계 전입니다.' : ''),
     };
 }
+
+// ── 등록 코드가 없는 옛 버전 확장 ─────────────────────────────
+// 마법봉 메뉴의 "5h 62% · 7d 81%" 글자를 읽는다(Codex Usage·AGY Usage 공통 표기).
+export function readMenuValue(text = '') {
+    const value = String(text).trim();
+    const bars = [...value.matchAll(/(\d+[hd])\s+(\d+(?:\.\d+)?%|—)/g)]
+        .map(([, label, shown]) => ({ label, left: shown === '—' ? null : Number.parseFloat(shown) }));
+    const hint = '확장을 업데이트하면 초기화 시각도 보입니다.';
+    if (bars.length) return { state: 'ok', bars, note: hint };
+    if (value === '실행 중') return { state: 'ok', note: '응답을 만드는 중입니다.' };
+    if (value === '조회 불가') return { state: 'stale', note: '잔량을 조회하지 못했습니다.' };
+    if (value === '미연결') return { state: 'off', note: '연결 확인이 필요합니다.' };
+    return { state: 'off', note: '아직 받은 잔량이 없습니다.' };
+}
+
+// Vertex Usage 플로팅의 설명 글자(aria-label)를 읽는다.
+export function readVertexLabel(label = '', shown = true) {
+    const text = String(label).replace(/\.\s*드래그로.*$/, '');
+    const head = /^Vertex (잔량|사용량) (≈?)([\d.,]+)?(?:[–-][\d.,]+)?%?/.exec(text);
+    if (!head) return { state: 'off', note: shown ? '아직 받은 잔액이 없습니다.' : 'Vertex Usage에서 크레딧과 플로팅 표시를 켜면 잔액이 보입니다.' };
+    const parts = text.split(' · ');
+    const percent = head[3] ? Number(head[3].replace(/,/g, '')) : null;
+    const left = percent == null ? null : head[1] === '사용량' ? 100 - percent : percent;
+    const amount = parts.find(part => /US\$/.test(part));
+    const period = parts.find(part => /일 남음|만료/.test(part));
+    const after = parts.indexOf(period);
+    const status = after >= 0 ? parts.slice(after + 1).join(' · ') : '';
+    return {
+        state: 'ok',
+        bars: [{ label: '크레딧', short: '$', left }],
+        rows: [...(amount ? [[head[1] === '사용량' ? '사용' : '잔액', `${head[2]}${amount.replace(/ \/ .*/, '')}`]] : []), ...(period ? [['기간', period]] : [])],
+        note: status,
+    };
+}

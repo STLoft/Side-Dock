@@ -1,4 +1,4 @@
-import { BLOCKS, LOOK_RANGE, PLAIN_MODES, ago, lengthRange, widthRange, summary, blockOrder, cleanLabel, level, lowestBar, moveBlock, normalizeCard, normalizePlace, normalizeSettings, readTracker, splitEmoji, until } from './core.mjs';
+import { BLOCKS, LOOK_RANGE, PLAIN_MODES, ago, lengthRange, widthRange, summary, blockOrder, cleanLabel, level, lowestBar, moveBlock, normalizeCard, normalizePlace, normalizeSettings, readMenuValue, readTracker, readVertexLabel, splitEmoji, until } from './core.mjs';
 
 const KEY = 'sideDock', PLACE_KEY = 'side-dock-place', STALE = 5 * 60000;
 const ctx = () => globalThis.SillyTavern.getContext();
@@ -403,6 +403,36 @@ function drawSettings() {
 
 // ── Context Tracker ──────────────────────────────────────────
 // 다른 사람이 만든 확장이라 그 코드는 고치지 않고, 화면에 적어 둔 값을 읽는다.
+// 등록 코드가 없는 옛 버전 확장은 화면에 보이는 값을 읽어 카드로 만든다.
+// 확장이 직접 등록하면 그 카드로 바뀌고, 이 읽기는 다시 끼어들지 않는다.
+const LEGACY = [
+    { id: 'codex-usage', title: 'Codex Usage', source: '.cx-menu-val', floating: '#codex-usage-floating',
+        read: element => readMenuValue(element.textContent), open: element => element.closest('.list-group-item')?.click() },
+    { id: 'agy-usage', title: 'AGY Usage', source: '.ag-menu-val', floating: '#ag_float',
+        read: element => readMenuValue(element.textContent), open: element => element.closest('.list-group-item')?.click() },
+    { id: 'vertex-usage', title: 'Vertex Usage', source: '#vertex-usage-floating', floating: '#vertex-usage-floating',
+        read: element => readVertexLabel(element.getAttribute('aria-label') || '', !element.hidden), open: element => element.click() },
+];
+function watchLegacy() {
+    let tries = 0;
+    const waiting = new Set(LEGACY);
+    const attach = () => {
+        for (const item of waiting) {
+            if (cards.has(item.id) && !cards.get(item.id).legacy) { waiting.delete(item); continue; }
+            const element = document.querySelector(item.source);
+            if (!element) continue;
+            waiting.delete(item);
+            api.register({ id: item.id, title: item.title, floating: item.floating, legacy: true,
+                get: () => element.isConnected ? item.read(element) : { state: 'off', note: '확장이 꺼져 있습니다.' },
+                open() { closeOnPhone(); setTimeout(() => item.open(element), 0); } });
+            new MutationObserver(queueDraw).observe(element, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-label', 'hidden'] });
+        }
+        return waiting.size > 0 && ++tries < 40;
+    };
+    if (!attach()) return;
+    const timer = setInterval(() => { if (!attach()) clearInterval(timer); }, 1500);
+}
+
 function watchContextTracker() {
     let tries = 0;
     const attach = () => {
@@ -516,6 +546,7 @@ function start() {
     ready = true;
     applyFloating(); draw(); placeHandle();
     watchContextTracker();
+    watchLegacy();
     const { eventSource, eventTypes } = ctx();
     for (const name of ['CHAT_CHANGED', 'MESSAGE_RECEIVED', 'MESSAGE_DELETED', 'MESSAGE_SWIPED']) {
         if (eventTypes[name]) eventSource.on(eventTypes[name], queueDraw);

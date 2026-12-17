@@ -52,6 +52,7 @@ https://github.com/STLoft/Side-Dock
 ## 다른 확장과 함께 쓰기
 
 - **[Hide Top Bar](https://github.com/STLoft/Hide-Top-Bar)**로 상단 메뉴를 숨겨 두면 독이 화면 맨 위부터 씁니다.
+- **[Codex Usage](https://github.com/STLoft/Codex-Usage)**, **[AGY Usage](https://github.com/STLoft/AGY-Usage)**, **[Vertex Usage](https://github.com/STLoft/Vertex-Usage)**는 독에 사용량 카드를 직접 넣습니다(초기화 시각·확인 시각 포함). 이 기능이 없는 옛 버전이면 독이 메뉴와 플로팅에 보이는 값을 읽어 간단한 카드로 보여 줍니다.
 - **Context Tracker**가 있으면 그 값을 카드로 보여 줍니다. 트래커의 표시 설정은 켜 두어야 계산되며, 입력창 옆 게이지는 독이 숨길 수 있습니다.
 
 ## 다른 확장에서 카드 넣기
