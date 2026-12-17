@@ -1,0 +1,276 @@
+/* 색은 모두 실리태번 테마 변수에서 만든다. 고정색은 잔량 경고 두 가지뿐이다. */
+#side-dock {
+    --sd-fg: var(--SmartThemeBodyColor);
+    --sd-bg: var(--SmartThemeBlurTintColor);
+    --sd-line: var(--SmartThemeBorderColor);
+    --sd-accent: color-mix(in srgb, var(--SmartThemeQuoteColor) 70%, var(--sd-fg));
+    --sd-muted: color-mix(in srgb, var(--sd-fg) 85%, var(--sd-bg));
+    --sd-card: color-mix(in srgb, var(--sd-fg) 6%, var(--sd-bg));
+    --sd-soft: color-mix(in srgb, var(--sd-fg) 12%, var(--sd-bg));
+    --sd-track: color-mix(in srgb, var(--sd-fg) 22%, var(--sd-bg));
+    --sd-ok: color-mix(in srgb, var(--sd-fg) 65%, var(--sd-bg));
+    --sd-mid: #cf6a1c;
+    --sd-low: #d94a4a;
+    --sd-width: min(320px, calc(100vw - 72px));
+    color: var(--sd-fg);
+    font-size: 12px;
+    line-height: 1.4;
+    text-shadow: none;
+}
+#side-dock[hidden] { display: none; }
+#side-dock *, #side-dock *::before { box-sizing: border-box; }
+
+/* 실리태번 위쪽 메뉴와 좌우 패널(3000 이상)보다 아래, 채팅보다 위.
+   실리태번은 body가 fixed의 기준이 되고 높이가 0일 수 있어, bottom 대신 화면 높이를 직접 쓴다. */
+#side-dock .side-dock-slide {
+    position: fixed;
+    z-index: 2900;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: clip; /* 닫힌 패널이 화면 밖에서 가로 스크롤을 만들지 않게 한다 */
+    pointer-events: none;
+}
+#side-dock :is(.side-dock-panel, .side-dock-handle) { pointer-events: auto; }
+#side-dock .side-dock-scrim { display: none; }
+
+#side-dock .side-dock-panel {
+    position: absolute;
+    top: var(--topBarBlockSize, 40px);
+    bottom: 0;
+    left: 100%;
+    width: var(--sd-width);
+    display: flex;
+    flex-direction: column;
+    background: var(--sd-bg);
+    border-left: 1px solid var(--sd-line);
+    backdrop-filter: blur(14px);
+    visibility: hidden;
+    transition: transform .2s ease, top .22s ease, visibility 0s .2s;
+}
+/* Top Bar Pull로 상단 메뉴를 숨겨 두었을 때는 화면 맨 위부터 쓴다. 메뉴를 내리면 다시 그 아래로. */
+body.tbp-on.tbp-hidden #side-dock .side-dock-panel { top: env(safe-area-inset-top, 0px); }
+#side-dock[data-side="left"] .side-dock-panel { left: auto; right: 100%; border-left: 0; border-right: 1px solid var(--sd-line); }
+#side-dock .side-dock-handle { transition: transform .2s ease, opacity .15s; }
+#side-dock.is-typing:not(.is-open) .side-dock-handle { opacity: 0; pointer-events: none; }
+#side-dock.is-open .side-dock-panel { visibility: visible; transition: transform .2s ease, top .22s ease; box-shadow: 0 2px 10px #0003; }
+#side-dock.is-open :is(.side-dock-panel, .side-dock-handle) { transform: translateX(calc(-1 * var(--sd-width))); }
+#side-dock.is-open[data-side="left"] :is(.side-dock-panel, .side-dock-handle) { transform: translateX(var(--sd-width)); }
+
+/* 손잡이: 보이는 탭은 28px, 누르는 자리는 44px */
+#side-dock .side-dock-handle {
+    position: absolute;
+    right: 0;
+    width: max(44px, calc(var(--sd-tab-width, 28px) + 8px));
+    height: var(--sd-tab-length, 88px);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    display: flex;
+    justify-content: flex-end;
+    touch-action: none;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+#side-dock[data-side="left"] .side-dock-handle { right: auto; left: 0; justify-content: flex-start; }
+#side-dock .side-dock-tab {
+    --sd-tab-line: color-mix(in srgb, var(--sd-line) var(--sd-edge, 100%), transparent);
+    width: var(--sd-tab-width, 28px);
+    opacity: var(--sd-tab-alpha, 1);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--sd-bg);
+    border: 1px solid var(--sd-tab-line);
+    border-right: 0;
+    border-radius: 12px 0 0 12px;
+    box-shadow: 0 2px 10px color-mix(in srgb, #0003 var(--sd-edge, 100%), transparent);
+    overflow: hidden;
+}
+#side-dock[data-side="left"] .side-dock-tab { border-right: 1px solid var(--sd-tab-line); border-left: 0; border-radius: 0 12px 12px 0; }
+#side-dock .side-dock-tab small { font-size: 11px; line-height: 1; color: var(--sd-muted); opacity: 1; }
+#side-dock .side-dock-tab b { font-size: 12px; line-height: 1; }
+#side-dock .side-dock-handle[data-mode="clear"] .side-dock-tab { box-shadow: none; }
+
+/* 바: Top Bar Pull 손잡이처럼 가장자리 가까이 선 가는 막대. 누르는 자리는 28px */
+#side-dock .side-dock-handle[data-mode="bar"] { width: 28px; height: max(88px, calc(var(--sd-tab-length, 44px) + 32px)); align-items: center; }
+#side-dock .side-dock-handle[data-mode="bar"] .side-dock-tab {
+    height: var(--sd-tab-length, 44px);
+    margin: 0 5px;
+    border: 0;
+    border-radius: 99px;
+    background: var(--sd-fg);
+    box-shadow: 0 0 4px color-mix(in srgb, #0006 var(--sd-edge, 100%), transparent);
+    transition: opacity .15s ease, height .15s ease;
+}
+#side-dock .side-dock-handle[data-mode="bar"]:is(:hover, .is-dragging) .side-dock-tab { opacity: max(var(--sd-tab-alpha, 1), .8); height: calc(var(--sd-tab-length, 44px) + 12px); }
+#side-dock .side-dock-handle:focus { outline: none; }
+#side-dock .side-dock-handle:focus-visible .side-dock-tab { opacity: 1; outline: 2px solid var(--sd-accent); }
+
+#side-dock .side-dock-dot { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--sd-ok); }
+#side-dock .side-dock-dot[data-level="none"] { background: none; border: 1.5px solid var(--sd-ok); }
+#side-dock [data-level="mid"]:is(.side-dock-dot, .side-dock-fill) { background: var(--sd-mid); }
+#side-dock [data-level="low"]:is(.side-dock-dot, .side-dock-fill) { background: var(--sd-low); }
+
+/* 머리글과 공통 버튼 */
+#side-dock .side-dock-head { display: flex; align-items: center; flex: none; min-height: 42px; padding: 3px 4px 3px 12px; border-bottom: 1px solid var(--sd-line); }
+#side-dock .side-dock-name { flex: 1; min-width: 0; font-size: 14px; }
+#side-dock .side-dock-panel[data-view="dock"] [data-only="settings"],
+#side-dock .side-dock-panel[data-view="settings"] [data-only="dock"] { display: none; }
+#side-dock button { font-family: inherit; }
+#side-dock .side-dock-icon {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--sd-muted);
+    font-size: 13px;
+    cursor: pointer;
+}
+#side-dock .side-dock-icon:disabled { opacity: .3; cursor: default; }
+#side-dock .side-dock-panel :is(button, input, select):focus-visible { outline: 2px solid var(--sd-accent); outline-offset: 1px; }
+@media (hover: hover) {
+    #side-dock :is(.side-dock-icon, .side-dock-tile, .side-dock-chip):hover:not(:disabled) { background: var(--sd-track); color: var(--sd-fg); }
+}
+
+#side-dock .side-dock-body {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+}
+/* 옆으로 쓸어 닫기를 받으려면 가로 움직임을 브라우저가 가져가지 않아야 한다. 스크롤 영역에도 따로 줘야 안쪽까지 적용된다. */
+#side-dock :is(.side-dock-panel, .side-dock-body) { touch-action: pan-y; }
+#side-dock .side-dock-panel[data-compact] .side-dock-body { gap: 6px; }
+#side-dock .side-dock-panel[data-compact] .side-dock-card:not(:has(.side-dock-card-body)) .side-dock-fold { min-height: 32px; }
+#side-dock .side-dock-body:focus { outline: none; }
+#side-dock .side-dock-body > * { flex: none; }
+#side-dock .side-dock-empty { margin: 24px 8px; text-align: center; color: var(--sd-muted); }
+#side-dock .side-dock-body small { display: block; font-size: 10.5px; color: var(--sd-muted); opacity: 1; overflow-wrap: anywhere; word-break: keep-all; }
+
+/* 카드 */
+#side-dock .side-dock-card { background: var(--sd-card); border: 1px solid var(--sd-line); border-radius: 10px; }
+#side-dock .side-dock-card-head { display: flex; align-items: center; }
+#side-dock .side-dock-fold {
+    flex: 1;
+    min-width: 0;
+    min-height: 36px;
+    margin: 0;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+#side-dock .side-dock-brief { flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--sd-muted); }
+#side-dock .side-dock-card-title { flex: 1; min-width: 0; font-size: 12px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#side-dock .side-dock-fold i { font-size: 10px; color: var(--sd-muted); }
+#side-dock .side-dock-card-head .side-dock-icon { font-size: 11px; margin-left: -6px; }
+#side-dock .side-dock-card-body { padding: 0 10px 10px; display: flex; flex-direction: column; gap: 6px; }
+#side-dock .side-dock-card[data-state="stale"] .side-dock-bar { opacity: .65; }
+#side-dock .side-dock-bar { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+#side-dock .side-dock-bar-label { min-width: 20px; color: var(--sd-muted); white-space: nowrap; }
+#side-dock .side-dock-bar b { width: 36px; text-align: right; }
+#side-dock .side-dock-track { flex: 1; height: 6px; border-radius: 3px; background: var(--sd-track); overflow: hidden; }
+#side-dock .side-dock-fill { display: block; height: 100%; border-radius: 3px; background: var(--sd-ok); }
+#side-dock .side-dock-row { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; }
+#side-dock .side-dock-row span { color: var(--sd-muted); white-space: nowrap; }
+#side-dock .side-dock-row b { text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+
+#side-dock .side-dock-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+#side-dock .side-dock-tile,
+#side-dock .side-dock-chip { margin: 0; border: 1px solid var(--sd-line); border-radius: 8px; background: var(--sd-soft); color: var(--sd-fg); cursor: pointer; }
+#side-dock .side-dock-tile { min-width: 0; min-height: 50px; padding: 5px 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 10.5px; line-height: 1.2; }
+#side-dock .side-dock-tile i { font-size: 14px; color: var(--sd-accent); }
+#side-dock .side-dock-emoji { font-style: normal; line-height: 1.1; }
+#side-dock .side-dock-tile span { max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; word-break: keep-all; }
+#side-dock .side-dock-tile[data-missing] { opacity: .45; }
+#side-dock .side-dock-chips { flex-flow: row wrap; gap: 6px; }
+#side-dock .side-dock-chip { min-height: 32px; padding: 3px 10px; font-size: 11px; }
+
+/* 꾸미기 */
+#side-dock .side-dock-set { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+#side-dock .side-dock-set h4 { margin: 0 2px 2px; font-size: 12px; font-weight: 700; color: var(--sd-fg); }
+#side-dock .side-dock-item,
+#side-dock .side-dock-option { display: flex; align-items: center; gap: 4px; min-height: 40px; margin: 0; background: var(--sd-card); border: 1px solid var(--sd-line); border-radius: 10px; }
+#side-dock .side-dock-item { padding: 2px 4px 2px 2px; }
+#side-dock .side-dock-item > .side-dock-switch { margin-right: 8px; }
+#side-dock .side-dock-option { padding: 6px 10px; justify-content: space-between; gap: 12px; cursor: pointer; }
+#side-dock .side-dock-item-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#side-dock .side-dock-item-name i { width: 1.3em; margin-right: 4px; color: var(--sd-accent); }
+#side-dock .side-dock-move { display: flex; }
+#side-dock .side-dock-move .side-dock-icon { width: 28px; font-size: 10px; }
+#side-dock .side-dock-segment { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+#side-dock .side-dock-segment.side-dock-two { grid-template-columns: repeat(2, 1fr); }
+#side-dock .side-dock-segment button { min-height: 34px; margin: 0; padding: 0 4px; border: 1px solid var(--sd-line); border-radius: 8px; background: var(--sd-card); color: var(--sd-fg); font-size: 11px; cursor: pointer; }
+#side-dock .side-dock-segment button[aria-pressed="true"] { background: var(--sd-accent); color: var(--sd-bg); font-weight: 700; }
+#side-dock .side-dock-field { display: flex; flex-direction: column; gap: 4px; margin: 4px 2px 0; font-size: 11px; }
+#side-dock .side-dock-field input[type="range"] { width: 100%; margin: 6px 0; accent-color: var(--sd-accent); }
+#side-dock .side-dock-set .text_pole { width: 100%; min-height: 34px; margin: 0; font-size: 12px; }
+#side-dock .side-dock-form { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+#side-dock .side-dock-switch {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: none;
+    position: relative;
+    width: 36px;
+    height: 20px;
+    margin: 0;
+    border: 0;
+    border-radius: 10px;
+    background: var(--sd-track);
+    box-shadow: none;
+    filter: none;
+    transform: none;
+    cursor: pointer;
+}
+#side-dock .side-dock-switch::before {
+    content: '';
+    position: absolute;
+    inset: 3px auto auto 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--sd-bg);
+    box-shadow: none;
+    clip-path: none;
+    transform: none;
+    transition: translate .15s;
+}
+#side-dock .side-dock-switch:checked { background: var(--sd-accent); }
+#side-dock .side-dock-switch:checked::before { translate: 16px 0; }
+
+/* Silly App의 뒤로 가기가 찾는 표식. 눈에 보이지도 눌리지도 않는다. */
+#side-dock .side-dock-back { position: fixed; inset: 0 auto auto 0; width: 1px; height: 1px; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+
+@media (max-width: 1000px) {
+    #side-dock.is-open .side-dock-scrim { display: block; position: fixed; z-index: 2899; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh; background: #0000008c; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #side-dock :is(.side-dock-panel, .side-dock-handle, .side-dock-switch::before) { transition: none !important; }
+}
