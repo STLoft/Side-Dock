@@ -1,4 +1,4 @@
-import { BLOCKS, LOOK_RANGE, PLAIN_MODES, ago, lengthRange, widthRange, summary, blockOrder, cleanLabel, level, lowestBar, moveBlock, normalizeCard, normalizePlace, normalizeSettings, readMenuValue, readTracker, shown, readVertexLabel, splitEmoji, until } from './core.mjs';
+import { BLOCKS, LOOK_RANGE, PLAIN_MODES, ago, lengthRange, widthRange, summary, blockOrder, cleanLabel, level, lowestBar, arrayMove, placeBlock, normalizeCard, normalizePlace, normalizeSettings, readMenuValue, readTracker, shown, readVertexLabel, splitEmoji, until } from './core.mjs';
 
 const KEY = 'sideDock', PLACE_KEY = 'side-dock-place', STALE = 5 * 60000;
 const ctx = () => globalThis.SillyTavern.getContext();
@@ -316,13 +316,53 @@ function change(action) {
 const toggle = (label, checked, onchange, hint = '') => h('label', { class: 'side-dock-option' },
     h('span', {}, label, hint && h('small', {}, hint)), h('input', { type: 'checkbox', class: 'side-dock-switch', checked: Boolean(checked), onchange }));
 const section = (name, title, ...children) => h('section', { class: 'side-dock-set', 'data-section': name }, h('h4', {}, title), ...children);
-const swap = (items, at, step) => { const next = [...items]; [next[at], next[at + step]] = [next[at + step], next[at]]; return next; };
-const moveButtons = (at, count, move, label) => h('span', { class: 'side-dock-move' },
-    iconButton('fa-chevron-up', `${label} 위로`, () => move(-1), { disabled: at === 0 }),
-    iconButton('fa-chevron-down', `${label} 아래로`, () => move(1), { disabled: at === count - 1 }));
+// 순서 손잡이: 끌어서 옮기고, 키보드로는 위아래 화살표로 한 칸씩 옮긴다.
+const grip = (at, count, commit, label) => h('button', { type: 'button', class: 'side-dock-grip', title: '끌어서 순서 바꾸기',
+    'aria-label': `${label} 순서 바꾸기 (${at + 1}/${count}, 위아래 화살표)`,
+    onkeydown: event => {
+        const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+        if (!step || at + step < 0 || at + step >= count) return;
+        event.preventDefault(); commit(at + step);
+    },
+    onpointerdown: event => startSort(event, at, commit) }, icon('fa-grip-vertical'));
+function startSort(event, from, commit) {
+    if (!event.isPrimary || event.button !== 0) return;
+    event.preventDefault(); event.stopPropagation(); // 패널 쓸어 닫기와 스크롤이 끼어들지 않게
+    const button = event.currentTarget, row = button.closest('.side-dock-item'), rows = [...row.parentElement.children].filter(el => el.classList.contains('side-dock-item'));
+    const gap = rows.length > 1 ? rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().bottom : 0;
+    const step = row.getBoundingClientRect().height + gap, startY = event.clientY, startScroll = body.scrollTop;
+    let to = from, lastY = startY, frame = 0;
+    button.setPointerCapture(event.pointerId);
+    row.classList.add('is-sorting');
+    const layout = () => {
+        const dy = lastY - startY + body.scrollTop - startScroll;
+        to = Math.max(0, Math.min(rows.length - 1, from + Math.round(dy / step)));
+        row.style.transform = `translateY(${dy}px)`;
+        rows.forEach((other, at) => { if (other !== row) other.style.transform = at > from && at <= to ? `translateY(${-step}px)` : at < from && at >= to ? `translateY(${step}px)` : ''; });
+    };
+    const scroll = () => { // 목록 위아래 끝에 가까이 끌면 천천히 스크롤
+        const box = body.getBoundingClientRect(), edge = 48;
+        const speed = lastY < box.top + edge ? -8 : lastY > box.bottom - edge ? 8 : 0;
+        if (speed) { body.scrollTop += speed; layout(); }
+        frame = requestAnimationFrame(scroll);
+    };
+    frame = requestAnimationFrame(scroll);
+    const move = moveEvent => { if (moveEvent.pointerId === event.pointerId) { lastY = moveEvent.clientY; layout(); } };
+    const end = endEvent => {
+        if (endEvent.pointerId !== event.pointerId) return;
+        cancelAnimationFrame(frame);
+        button.removeEventListener('pointermove', move);
+        for (const name of ['pointerup', 'pointercancel']) button.removeEventListener(name, end);
+        rows.forEach(other => { other.style.transform = ''; });
+        row.classList.remove('is-sorting');
+        if (to !== from) commit(to);
+    };
+    button.addEventListener('pointermove', move);
+    for (const name of ['pointerup', 'pointercancel']) button.addEventListener(name, end);
+}
 // 바로가기와 명령 버튼이 같이 쓰는 목록 한 줄
 const listItem = (name, at, title, hint, mark = '') => h('div', { class: 'side-dock-item' },
-    moveButtons(at, settings[name].length, step => change(() => { settings[name] = swap(settings[name], at, step); }), title),
+    grip(at, settings[name].length, to => change(() => { settings[name] = arrayMove(settings[name], at, to); }), title),
     h('span', { class: 'side-dock-item-name' }, h('span', {}, mark && icon(mark), title), hint && h('small', {}, hint)),
     iconButton('fa-xmark', `${title} 빼기`, () => change(() => { settings[name] = settings[name].filter((_, index) => index !== at); })));
 
@@ -368,7 +408,7 @@ function drawSettings() {
     const blockList = blocks.map((id, at) => {
         const title = names[id] || cards.get(id).title;
         return h('div', { class: 'side-dock-item' },
-            moveButtons(at, blocks.length, step => change(() => { settings.order = moveBlock(order(), blocks, id, step); }), title),
+            grip(at, blocks.length, to => change(() => { settings.order = placeBlock(order(), blocks, id, to); }), title),
             h('span', { class: 'side-dock-item-name' }, title),
             h('input', { type: 'checkbox', class: 'side-dock-switch', 'aria-label': `${title} 보이기`, checked: !settings.off.includes(id), onchange: () => change(() => toggleIn('off', id)) }));
     });

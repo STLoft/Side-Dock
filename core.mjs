@@ -77,6 +77,20 @@ export function moveBlock(order, visible, id, step) {
     return order.map(item => item === id ? other : item === other ? id : item);
 }
 
+// 끌어서 옮기기: from 자리의 항목을 to 자리로
+export function arrayMove(items, from, to) {
+    const next = [...items];
+    if (from < 0 || from >= next.length || to < 0 || to >= next.length || from === to) return next;
+    next.splice(to, 0, ...next.splice(from, 1));
+    return next;
+}
+// 보이는 칸들 사이에서만 순서를 바꾸고, 지금 없는 카드의 저장된 자리는 그대로 둔다.
+export function placeBlock(order, visible, id, to) {
+    const next = arrayMove(visible, visible.indexOf(id), to), shown = new Set(visible);
+    let at = 0;
+    return order.map(item => shown.has(item) ? next[at++] : item);
+}
+
 export function level(left) {
     return !Number.isFinite(left) ? 'none' : left <= 15 ? 'low' : left <= 40 ? 'mid' : 'ok';
 }

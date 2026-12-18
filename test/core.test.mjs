@@ -121,3 +121,12 @@ test('Context Tracker 쌓인 양으로 보기', async () => {
     assert.equal(summary(plain), '컨텍스트 12%');
     assert.equal(plain.note, '');
 });
+
+test('끌어서 순서 바꾸기', async () => {
+    const { arrayMove, placeBlock } = await import('../core.mjs');
+    assert.deepEqual(arrayMove(['a', 'b', 'c', 'd'], 0, 2), ['b', 'c', 'a', 'd']);
+    assert.deepEqual(arrayMove(['a', 'b', 'c', 'd'], 3, 1), ['a', 'd', 'b', 'c']);
+    assert.deepEqual(arrayMove(['a', 'b'], 0, 5), ['a', 'b']);
+    // 지금 없는 카드(x)의 자리는 그대로
+    assert.deepEqual(placeBlock(['a', 'x', 'b', 'c'], ['a', 'b', 'c'], 'c', 0), ['c', 'x', 'a', 'b']);
+});

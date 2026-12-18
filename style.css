@@ -225,8 +225,15 @@ body.tbp-on.tbp-hidden #side-dock .side-dock-panel { top: env(safe-area-inset-to
 #side-dock .side-dock-option { padding: 6px 10px; justify-content: space-between; gap: 12px; cursor: pointer; }
 #side-dock .side-dock-item-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #side-dock .side-dock-item-name i { width: 1.3em; margin-right: 4px; color: var(--sd-accent); }
-#side-dock .side-dock-move { display: flex; }
-#side-dock .side-dock-move .side-dock-icon { width: 28px; font-size: 10px; }
+#side-dock .side-dock-grip {
+    display: grid; place-items: center; flex: none; width: 34px; align-self: stretch; padding: 0; margin: 0;
+    background: none; border: 0; color: inherit; opacity: .55; font-size: 13px;
+    cursor: grab; touch-action: none;
+}
+#side-dock .side-dock-grip:is(:hover, :focus-visible) { opacity: 1; }
+#side-dock .side-dock-item { transition: transform .15s ease; }
+#side-dock .side-dock-item.is-sorting { position: relative; z-index: 2; transition: none; box-shadow: 0 6px 18px #0003; }
+#side-dock .side-dock-item.is-sorting .side-dock-grip { cursor: grabbing; opacity: 1; }
 #side-dock .side-dock-segment { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 #side-dock .side-dock-segment.side-dock-two { grid-template-columns: repeat(2, 1fr); }
 #side-dock .side-dock-segment button { min-height: 34px; margin: 0; padding: 0 4px; border: 1px solid var(--sd-line); border-radius: 8px; background: var(--sd-card); color: var(--sd-fg); font-size: 11px; cursor: pointer; }
