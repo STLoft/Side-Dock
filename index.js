@@ -361,10 +361,15 @@ function startSort(event, from, commit) {
     for (const name of ['pointerup', 'pointercancel']) button.addEventListener(name, end);
 }
 // 바로가기와 명령 버튼이 같이 쓰는 목록 한 줄
-const listItem = (name, at, title, hint, mark = '') => h('div', { class: 'side-dock-item' },
-    grip(at, settings[name].length, to => change(() => { settings[name] = arrayMove(settings[name], at, to); }), title),
+let editing = -1; // 고치는 중인 명령 버튼 자리
+const listItem = (name, at, title, hint, mark = '') => h('div', { class: `side-dock-item${name === 'commands' && at === editing ? ' is-editing' : ''}` },
+    grip(at, settings[name].length, to => change(() => { settings[name] = arrayMove(settings[name], at, to); if (name === 'commands') editing = -1; }), title),
     h('span', { class: 'side-dock-item-name' }, h('span', {}, mark && icon(mark), title), hint && h('small', {}, hint)),
-    iconButton('fa-xmark', `${title} 빼기`, () => change(() => { settings[name] = settings[name].filter((_, index) => index !== at); })));
+    name === 'commands' && iconButton('fa-pencil', `${title} 고치기`, () => {
+        editing = at; drawSettings();
+        body.querySelector('.side-dock-form')?.scrollIntoView({ block: 'center' }); // 폰 키보드가 저절로 뜨지 않게 포커스는 옮기지 않는다
+    }),
+    iconButton('fa-xmark', `${title} 빼기`, () => change(() => { settings[name] = settings[name].filter((_, index) => index !== at); if (name === 'commands') editing = -1; })));
 
 function handleSettings() {
     const tab = settings.handle;
@@ -421,12 +426,20 @@ function drawSettings() {
 
     const label = h('input', { class: 'text_pole', type: 'text', placeholder: '버튼 이름', 'aria-label': '버튼 이름', maxlength: '30' });
     const line = h('input', { class: 'text_pole', type: 'text', placeholder: '예: /hide 0-20', 'aria-label': 'STscript 명령' });
+    const edited = settings.commands[editing];
+    if (!edited) editing = -1;
+    else { label.value = edited.label === edited.run ? '' : edited.label; line.value = edited.run; }
     const form = h('form', { class: 'side-dock-form', onsubmit: event => {
         event.preventDefault();
         const text = line.value.trim();
         if (!text.startsWith('/')) return warn('명령은 /로 시작해야 합니다.');
-        change(() => settings.commands.push({ label: label.value.trim() || text, run: text }));
-    } }, label, line, h('button', { type: 'submit', class: 'side-dock-chip' }, '명령 버튼 추가'));
+        const item = { label: label.value.trim() || text, run: text };
+        change(() => { if (edited) settings.commands[editing] = item; else settings.commands.push(item); editing = -1; });
+    } }, label, line, edited
+        ? h('div', { class: 'side-dock-two' },
+            h('button', { type: 'button', class: 'side-dock-chip', onclick: () => { editing = -1; drawSettings(); } }, '취소'),
+            h('button', { type: 'submit', class: 'side-dock-chip' }, '고친 내용 저장'))
+        : h('button', { type: 'submit', class: 'side-dock-chip' }, '명령 버튼 추가'));
 
     body.replaceChildren(
         section('handle', '손잡이', ...handleSettings()),

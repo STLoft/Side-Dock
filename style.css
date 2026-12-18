@@ -242,6 +242,8 @@ body.tbp-on.tbp-hidden #side-dock .side-dock-panel { top: env(safe-area-inset-to
 #side-dock .side-dock-field input[type="range"] { width: 100%; margin: 6px 0; accent-color: var(--sd-accent); }
 #side-dock .side-dock-set .text_pole { width: 100%; min-height: 34px; margin: 0; font-size: 12px; }
 #side-dock .side-dock-form { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+#side-dock .side-dock-form .side-dock-two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#side-dock .side-dock-item.is-editing { border-color: var(--sd-accent); }
 #side-dock .side-dock-switch {
     appearance: none;
     -webkit-appearance: none;
