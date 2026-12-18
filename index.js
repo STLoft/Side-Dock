@@ -1,4 +1,4 @@
-import { BLOCKS, LOOK_RANGE, PLAIN_MODES, ago, lengthRange, widthRange, summary, blockOrder, cleanLabel, level, lowestBar, moveBlock, normalizeCard, normalizePlace, normalizeSettings, readMenuValue, readTracker, readVertexLabel, splitEmoji, until } from './core.mjs';
+import { BLOCKS, LOOK_RANGE, PLAIN_MODES, ago, lengthRange, widthRange, summary, blockOrder, cleanLabel, level, lowestBar, moveBlock, normalizeCard, normalizePlace, normalizeSettings, readMenuValue, readTracker, shown, readVertexLabel, splitEmoji, until } from './core.mjs';
 
 const KEY = 'sideDock', PLACE_KEY = 'side-dock-place', STALE = 5 * 60000;
 const ctx = () => globalThis.SillyTavern.getContext();
@@ -123,8 +123,8 @@ function drawCard(card) {
     block.append(h('div', { class: 'side-dock-card-body' },
         data.bars.map(bar => h('div', { class: 'side-dock-bar' },
             h('span', { class: 'side-dock-bar-label' }, bar.label),
-            h('span', { class: 'side-dock-track', 'aria-hidden': 'true' }, h('span', { class: 'side-dock-fill', 'data-level': level(bar.left), style: `width:${bar.left ?? 0}%` })),
-            h('b', {}, bar.left === null ? '—' : `${Math.round(bar.left)}%`))),
+            h('span', { class: 'side-dock-track', 'aria-hidden': 'true' }, h('span', { class: 'side-dock-fill', 'data-level': level(bar.left), style: `width:${shown(bar) ?? 0}%` })),
+            h('b', {}, bar.left === null ? '—' : `${Math.round(shown(bar))}%`))),
         data.rows.map(([name, value]) => h('div', { class: 'side-dock-row' }, h('span', {}, name), h('b', {}, value))),
         notes.map(note => h('small', {}, note))));
     return block;
@@ -212,7 +212,7 @@ function drawHandle(data) {
     const { mode, source } = settings.handle, look = settings.handle.looks[mode];
     // handle: false인 카드(컨텍스트처럼 늘 차 있는 값)는 '가장 적게 남은 값'에서 빼고, 직접 고를 때만 쓴다.
     const picked = lowestBar(data.some(card => card.id === source) ? data.filter(card => card.id === source) : data.filter(card => card.handle !== false));
-    const left = picked ? Math.round(picked.bar.left) : null;
+    const left = picked ? Math.round(shown(picked.bar)) : null;
     handle.dataset.mode = mode;
     handle.style.setProperty('--sd-tab-width', `${look.width}px`);
     handle.style.setProperty('--sd-tab-length', `${look.length}px`);
@@ -221,7 +221,7 @@ function drawHandle(data) {
     const dot = h('span', { class: 'side-dock-dot', 'data-level': level(picked?.bar.left) });
     handle.firstElementChild.replaceChildren(...(PLAIN_MODES.includes(mode) ? [] : mode === 'dot' ? [dot]
         : [dot, picked && h('small', {}, picked.bar.short), h('b', {}, left === null ? '—' : String(left))].filter(Boolean)));
-    const value = !PLAIN_MODES.includes(mode) && picked ? ` (${picked.card.title} ${picked.bar.label} ${left}% 남음)` : '';
+    const value = !PLAIN_MODES.includes(mode) && picked ? ` (${picked.card.title} ${picked.bar.label} ${left}% ${picked.bar.used ? '사용' : '남음'})` : '';
     handle.setAttribute('aria-label', `Side Dock ${opened ? '닫기' : '열기'}${value}`);
     handle.setAttribute('aria-expanded', String(opened));
     handle.title = `누르거나 옆으로 쓸면 ${opened ? '닫기' : '열기'}, 위아래로 끌면 이동${value}`;
@@ -391,6 +391,10 @@ function drawSettings() {
     body.replaceChildren(
         section('handle', '손잡이', ...handleSettings()),
         section('blocks', '칸 순서', ...blockList,
+            cards.has('context-tracker') && h('div', { class: 'side-dock-field' }, h('span', {}, 'Context Tracker 표시'),
+                h('div', { class: 'side-dock-segment side-dock-two', role: 'group', 'aria-label': 'Context Tracker 표시' },
+                    [[false, '잔여량'], [true, '사용량']].map(([used, label]) => h('button', { type: 'button', 'aria-pressed': String(settings.trackerUsed === used),
+                        onclick: () => change(() => { settings.trackerUsed = used; }) }, label)))),
             toggle('기존 플로팅 숨기기', settings.hideFloating, event => change(() => { settings.hideFloating = event.target.checked; }), '여기 켜 둔 확장의 작은 창과 Context Tracker 게이지를 숨깁니다. 그 확장은 계속 동작합니다.')),
         section('shortcuts', '바로가기', ...settings.shortcuts.map((item, at) => listItem('shortcuts', at, item.label, !items.has(item.key) && '지금 메뉴에 없음', item.icon || 'fa-puzzle-piece')), picker),
         section('commands', '명령 버튼', ...settings.commands.map((item, at) => listItem('commands', at, item.label, item.label !== item.run && item.run)), form));
@@ -451,6 +455,7 @@ function watchContextTracker() {
                 total: text('[data-ctt="total"]'), totalName: text('[data-ctt-label="total-name"]'),
                 budget: text('[data-ctt="budget"]'), budgetName: text('[data-ctt-label="budget"]'),
                 remaining: text('[data-ctt="remaining"]'),
+                used: settings.trackerUsed,
                 status: text('.ctt-status'),
             }),
             open() {

@@ -36,7 +36,7 @@ test('잔량 단계와 가장 적은 값', () => {
 });
 test('카드 값이 이상해도 화면이 깨지지 않는다', () => {
     const card = normalizeCard({ state: '?', bars: [null, { label: '5h', left: 140, reset: NaN }], rows: ['x', ['a', 1]] });
-    assert.deepEqual(card, { state: 'ok', bars: [{ label: '5h', short: '5h', left: 100, reset: null }], rows: [['a', '1']], note: '', checkedAt: null });
+    assert.deepEqual(card, { state: 'ok', bars: [{ label: '5h', short: '5h', left: 100, reset: null, used: false }], rows: [['a', '1']], note: '', checkedAt: null });
     assert.deepEqual(normalizeCard(undefined).bars, []);
 });
 test('남은 시간과 메뉴 이름 정리', () => {
@@ -108,4 +108,16 @@ test('옛 버전 확장의 화면 값 읽기', async () => {
     assert.equal(readVertexLabel('Vertex 잔량 — · 54일 남음 · 현재 Google 잔액 입력 필요').bars[0].left, null);
     assert.equal(readVertexLabel('Vertex 잔량 100% · US$ 1.00 / US$ 300.00 · 54일 남음 · Google 조회 기록 부족 · 일부 사용분 미반영. 드래그로 이동').note, 'Google 조회 기록 부족 · 일부 사용분 미반영');
     assert.equal(readVertexLabel('', false).state, 'off');
+});
+
+test('Context Tracker 쌓인 양으로 보기', async () => {
+    const { readTracker, normalizeCard, summary, shown, level } = await import('../core.mjs');
+    const card = normalizeCard(readTracker({ title: '88% 사용', total: '1', used: true }));
+    assert.equal(shown(card.bars[0]), 88);
+    assert.equal(level(card.bars[0].left), 'low', '많이 쌓이면 빨강');
+    assert.equal(summary(card), '컨텍스트 88%');
+    assert.equal(card.note, '');
+    const plain = normalizeCard(readTracker({ title: '88% 사용', total: '1' }));
+    assert.equal(summary(plain), '컨텍스트 12%');
+    assert.equal(plain.note, '');
 });

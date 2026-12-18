@@ -28,6 +28,7 @@ export function normalizeSettings(raw) {
         hideFloating: source.hideFloating !== false,
         compact: source.compact === true,
         hideTyping: source.hideTyping !== false,
+        trackerUsed: source.trackerUsed === true,
         order: texts(source.order),
         off: texts(source.off),
         folded: texts(source.folded),
@@ -89,6 +90,7 @@ export function normalizeCard(data) {
             short: String(bar.short ?? bar.label ?? ''),
             left: within(bar.left, 0, 100, null),
             reset: Number.isFinite(bar.reset) && bar.reset > 0 ? bar.reset : null,
+            used: bar.used === true, // 남은 양 대신 쌓인 양(100 - left)을 보여 준다. 색은 그대로 남은 양 기준.
         })),
         rows: list(source.rows).filter(row => Array.isArray(row) && row.length > 1).map(row => [String(row[0]), String(row[1])]),
         note: String(source.note || ''),
@@ -113,8 +115,9 @@ export function ago(time, now = Date.now()) {
 }
 
 // 접힌 카드와 한 줄 보기 머리글에 붙는 요약. 예: "5h 62% · 7d 81%"
+export const shown = bar => bar.left === null ? null : bar.used ? 100 - bar.left : bar.left;
 export function summary(data) {
-    if (data.bars.length) return data.bars.map(bar => `${bar.label} ${bar.left === null ? '—' : `${Math.round(bar.left)}%`}`).join(' · ');
+    if (data.bars.length) return data.bars.map(bar => `${bar.label} ${bar.left === null ? '—' : `${Math.round(shown(bar))}%`}`).join(' · ');
     if (data.rows.length) return data.rows[0][1];
     return data.state === 'off' ? '—' : '';
 }
@@ -150,7 +153,7 @@ export function splitEmoji(text) {
 }
 
 // Context Tracker 패널에 적힌 글자("73.2% 사용", "12,345")를 숫자로 바꾼다.
-export function readTracker({ title = '', total = '', budget = '', remaining = '', totalName = '', budgetName = '', status = '', shown = true } = {}) {
+export function readTracker({ title = '', total = '', budget = '', remaining = '', totalName = '', budgetName = '', status = '', shown = true, used: showUsed = false } = {}) {
     if (!shown) return { state: 'off', note: "Context Tracker 설정에서 '컨텍스트 트래커 표시'가 꺼져 있으면 계산을 하지 않습니다. 켜 두면 입력창 옆 게이지는 독이 숨겨 줍니다." };
     const used = /([\d.]+)\s*%/.exec(title);
     const number = text => /\d/.test(text) ? Number(text.replace(/[^\d]/g, '')) : null;
@@ -158,7 +161,7 @@ export function readTracker({ title = '', total = '', budget = '', remaining = '
     const rows = [[totalName || '총 토큰', total], [budgetName || '입력 예산', budget], ['잔여량', remaining]]
         .filter(([, value]) => number(value) !== null);
     return {
-        bars: [{ label: name, short: 'ctx', left: used ? 100 - Number(used[1]) : null }],
+        bars: [{ label: name, short: 'ctx', left: used ? 100 - Number(used[1]) : null, used: showUsed }],
         rows,
         note: status || (!used && !rows.length ? '아직 집계 전입니다.' : ''),
     };
